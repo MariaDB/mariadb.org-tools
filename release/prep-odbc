@@ -59,24 +59,6 @@ sumgen() {
   DIV
 }
 
-userInput() {
-  question="$@"
-  echo
-  read -p "${question} "
-  echo
-  INPUT=${REPLY}
-  return 0
-}
-
-userResponse() {
-  question="${@}"
-  read -p "${question} " -n 1
-  echo
-  ANSWER=${REPLY}
-  RESPONSE=${REPLY}
-  return 0
-}
-
 loadDefaults() {
   # Load the paths (if they exist)
   if [ -f ${dir_conf}/prep.conf ]; then
@@ -425,46 +407,6 @@ upload_to_the_mirrors() {
 
 upload_to_the_archives() {
   uploader "${archives_foundation}"
-}
-
-#---  FUNCTION  ----------------------------------------------------------------
-#          NAME:  rsync_wrapper
-#   DESCRIPTION:  This function provides a safety net for using rsync. It takes
-#                 the options part of the rsync (everything that would come
-#                 after the rsync command itself on the command-line) and first
-#                 runs it with the --dry-run flag. It then asks if everything
-#                 is OK. Assuming things are OK, it runs the rsync for real.
-#-------------------------------------------------------------------------------
-rsync_wrapper() {
-  local upload
-  upload=""
-  rsync_body="${@}"
-  MSG_L "Doing a dry run..."
-  RC rsync --dry-run ${rsync_body} | less
-  echo
-  while [ -z ${upload} ]; do
-    userResponse "Did the dry run look OK? [y/n]"
-    case ${ANSWER} in
-      "y")
-        MSG_L "Transferring for real..."
-        RC rsync ${rsync_body}
-        echo
-        upload="yes"
-        ANSWER=""
-        return 0
-        ;;
-      "n")
-        MSG_L "Something went wrong..."
-        ANSWER=""
-        exit 1
-        ;;
-      *)
-        echo "Please answer [y]es or [n]o."
-        echo
-        upload=""
-        ;;
-    esac
-  done
 }
 
 

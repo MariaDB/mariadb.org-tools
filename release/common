@@ -10,7 +10,7 @@ DIV_I() { echo;echo;THICKLINE;echo;echo;}
 SPACE() { echo;echo;echo;}
 LINE() { echo -n '#';for i in {1..77} ; do echo -n '-';done;echo '-';}
 THICKLINE() { echo -n '#';for i in {1..77} ; do echo -n '=';done;echo '=';}
-RC() { echo "+ ${@}";if ${@};then return 0;else return 1;fi;}
+RC() { echo "+ $*";if "$@";then return 0;else return 1;fi;}
 PAUSE() { echo;read -p "Press any key to continue." -n 1;echo;return 0;}
 
 MSG() { LINE;echo -e "# ${@}";LINE;}

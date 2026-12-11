@@ -443,17 +443,17 @@ prepare_the_bintar_packages() {
   RC cd ${dir_release}/${dir_name}-signed/bintar/
   MSG_L "About to sign the bintars..."
   PAUSE
-  for file in galera*.tar.gz ; do RC "gpg ${gpg_opts_2016} ${file}";done
+  for file in galera*.tar.gz ; do RC gpg ${gpg_opts_2016} ${file};done
   # copy the sum files over and sign them
-  for sum in md5 sha1 sha256 sha512;do echo ${sum}; RC cp -avi ${dir_release}/${dir_name}/bintar/${sum}sums.txt ./ ; RC ${sum}sum -c ${sum}sums.txt ; RC "gpg ${gpg_opts_2016} ${sum}sums.txt";done
+  for sum in md5 sha1 sha256 sha512;do echo ${sum}; RC cp -avi ${dir_release}/${dir_name}/bintar/${sum}sums.txt ./ ; RC ${sum}sum -c ${sum}sums.txt ; RC gpg ${gpg_opts_2016} ${sum}sums.txt;done
 
   # sign the ent-bintars
   cd ${dir_release}/${dir_name}-signed-ent/bintar/
   MSG_L "About to sign the ent bintars..."
   PAUSE
-  for file in galera*.tar.gz ; do RC "gpg ${ent_gpg_opts} ${file}";done
+  for file in galera*.tar.gz ; do RC gpg ${ent_gpg_opts} ${file};done
   # copy the sum files over and sign them
-  for sum in md5 sha1 sha256 sha512;do echo ${sum}; RC cp -avi ${dir_release}/${dir_name}/bintar/${sum}sums.txt ./ ; RC ${sum}sum -c ${sum}sums.txt ; RC "gpg ${ent_gpg_opts} ${sum}sums.txt";done
+  for sum in md5 sha1 sha256 sha512;do echo ${sum}; RC cp -avi ${dir_release}/${dir_name}/bintar/${sum}sums.txt ./ ; RC ${sum}sum -c ${sum}sums.txt ; RC gpg ${ent_gpg_opts} ${sum}sums.txt;done
 
   MSG "Done preparing bintar packages"
   SPACE
@@ -490,7 +490,7 @@ prepare_the_source_tarball() {
     PAUSE
     RC gpg ${gpg_opts_2016} ${version}.tar.gz
     # sign the sum files as well
-    for sum in md5 sha1 sha256 sha512;do RC "gpg ${gpg_opts_2016} ${sum}sums.txt";done
+    for sum in md5 sha1 sha256 sha512;do RC gpg ${gpg_opts_2016} ${sum}sums.txt;done
 
     # Copy to the -signed folder
     RC cp -avi ${dir_release}/${dir_name}/src ${dir_release}/${dir_name}-signed/
@@ -507,7 +507,7 @@ prepare_the_source_tarball() {
     PAUSE
     RC gpg ${ent_gpg_opts} ${version}.tar.gz
     # sign the sum files as well
-    for sum in md5 sha1 sha256 sha512;do RC "gpg ${ent_gpg_opts} ${sum}sums.txt";done
+    for sum in md5 sha1 sha256 sha512;do RC gpg ${ent_gpg_opts} ${sum}sums.txt;done
   #fi # removing src rsync if statement (db:2017-01-06)
   MSG "prep of src done"
   SPACE
@@ -548,9 +548,9 @@ prepare_the_deb_packages() {
   # sign the deb files
   echo "About to sign the debs..."
   PAUSE
-  for file in galera* ; do RC "gpg ${gpg_opts_2016} ${file}";done
+  for file in galera* ; do RC gpg ${gpg_opts_2016} ${file};done
   # sign the sum files as well
-  for sum in md5 sha1 sha256 sha512;do RC "gpg ${gpg_opts_2016} ${sum}sums.txt";done
+  for sum in md5 sha1 sha256 sha512;do RC gpg ${gpg_opts_2016} ${sum}sums.txt;done
 
 
   # sign the deb files for mariadb.com (aka MariaDB Enterprise)
@@ -558,9 +558,9 @@ prepare_the_deb_packages() {
   # sign the deb files
   echo "About to sign the ent debs..."
   PAUSE
-  for file in galera* ; do RC "gpg ${ent_gpg_opts} ${file}";done
+  for file in galera* ; do RC gpg ${ent_gpg_opts} ${file};done
   # sign the sum files as well
-  for sum in md5 sha1 sha256 sha512;do RC "gpg ${ent_gpg_opts} ${sum}sums.txt";done
+  for sum in md5 sha1 sha256 sha512;do RC gpg ${ent_gpg_opts} ${sum}sums.txt;done
 
   RC tree "${dir_release}/${dir_name}/deb" "${dir_release}/${dir_name}-signed/deb" "${dir_release}/${dir_name}-signed-ent/deb"
   MSG "Done preparing deb packages"
@@ -617,9 +617,9 @@ prepare_the_rpm_packages() {
   # sign the rpms
   echo "About to sign the rpms..."
   PAUSE
-  for file in ./*/*.rpm ; do RC "gpg ${gpg_opts_2016} ${file}";done
+  for file in ./*/*.rpm ; do RC gpg ${gpg_opts_2016} ${file};done
   # sign the sum files as well
-  for sum in md5 sha1 sha256 sha512;do RC "gpg ${gpg_opts_2016} ${sum}sums.txt";done
+  for sum in md5 sha1 sha256 sha512;do RC gpg ${gpg_opts_2016} ${sum}sums.txt;done
   
   #-------------------------------------------------------------------------------
   #  sign and sum rpm files for mariadb.org
@@ -636,9 +636,9 @@ prepare_the_rpm_packages() {
   # sign the rpms
   echo "About to sign the rpms..."
   PAUSE
-  for file in ./*/*.rpm ; do RC "gpg ${gpg_opts_2016} ${file}";done
+  for file in ./*/*.rpm ; do RC gpg ${gpg_opts_2016} ${file};done
   # sign the sum files as well
-  for sum in md5 sha1 sha256 sha512;do RC "gpg ${gpg_opts_2016} ${sum}sums.txt";done
+  for sum in md5 sha1 sha256 sha512;do RC gpg ${gpg_opts_2016} ${sum}sums.txt;done
 
 
   #-------------------------------------------------------------------------------
@@ -655,9 +655,9 @@ prepare_the_rpm_packages() {
   RC rpmsign --addsign --key-id=${ent_gpg_key} $(find . -name '*.rpm')
   for sum in md5 sha1 sha256 sha512;do echo ${sum}; ${sum}sum ./*/*.rpm >> ${sum}sums.txt; RC ${sum}sum -c ${sum}sums.txt;done
   # sign the rpms
-  for file in ./*/*.rpm ; do RC "gpg ${ent_gpg_opts} ${file}";done
+  for file in ./*/*.rpm ; do RC gpg ${ent_gpg_opts} ${file};done
   # sign the sum files as well
-  for sum in md5 sha1 sha256 sha512;do RC "gpg ${ent_gpg_opts} ${sum}sums.txt";done
+  for sum in md5 sha1 sha256 sha512;do RC gpg ${ent_gpg_opts} ${sum}sums.txt;done
   
   cd ${HOME}
   MSG_L "Switching ~/.rpmmacros file back to standard version..."

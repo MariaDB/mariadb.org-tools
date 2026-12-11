@@ -19,6 +19,7 @@ out_dir=${PWD}
 output="${out_dir}/changelog.md"              # Default output location
 src_dir="${HOME}/src/mariadb/server/"
 rev_flag=false
+dir_conf=${XDG_CONFIG_HOME:-~/.config}
 
 #-------------------------------------------------------------------------------
 # Functions
@@ -43,13 +44,15 @@ usage() {
   set -x
 }
 
-userResponse() {
-  question="${@}"
-  read -p "${question} " -n 1
-  echo
-  ANSWER=${REPLY}
-  RESPONSE=${REPLY}
-  return 0
+loadCommon() {
+  # Load the shared helper functions (RC, MSG, rsync_wrapper, etc...)
+  if [ -f ${dir_conf}/common ]; then
+      . ${dir_conf}/common
+  else
+    echo "ERROR: ${dir_conf}/common functions file not found"
+    echo "Exiting..."
+    exit 2
+  fi
 }
 
 line() {
@@ -153,6 +156,8 @@ if [ "${displayusage}" = "yes" ] || [ "${run_script}" != "yes" ]; then
   usage
   exit 0
 fi
+
+loadCommon # Loads RC, MSG, userResponse, etc...
 
 
 #-------------------------------------------------------------------------------

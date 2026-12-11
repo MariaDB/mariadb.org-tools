@@ -43,16 +43,6 @@ dir_log=${XDG_DATA_HOME:-~/.local/share}
 #  Functions
 #-------------------------------------------------------------------------------
 
-DIV() { echo;echo;LINE;echo;echo;}
-LINE() { echo -n '#';for i in {1..77} ; do echo -n '-';done;echo '-';}
-THICKLINE() { echo -n '#';for i in {1..77} ; do echo -n '=';done;echo '=';}
-RC() { echo "+ ${@}";if ${@};then return 0;else return 1;fi;}
-PAUSE() { echo;read -p "Press any key to continue." -n 1;echo;return 0;}
-
-MSG() { LINE;echo "# ${@}";LINE;}
-MSG_I() { echo;echo;THICKLINE;echo "# ${@}";THICKLINE;}
-MSG_L() { echo "# ${@}";}
-
 sumgen() {
   for sum in md5 sha1 sha256 sha512;do
 	${sum}sum ./mar* >> ${sum}sums.txt
@@ -95,15 +85,6 @@ sign_sbom_dir() {
   fi
 }
 
-userResponse() {
-  question="${@}"
-  read -p "${question} " -n 1
-  echo
-  ANSWER=${REPLY}
-  RESPONSE=${REPLY}
-  return 0
-}
-
 loadDefaults() {
   # Load the paths (if they exist)
   if [ -f ${dir_conf}/prep.conf ]; then
@@ -114,6 +95,14 @@ loadDefaults() {
     echo "The prep script creates a default template of this file when run."
     echo "Exiting..."
     exit 1
+  fi
+  # Load the shared helper functions (RC, MSG, rsync_wrapper, etc...)
+  if [ -f ${dir_conf}/common ]; then
+      . ${dir_conf}/common
+  else
+    echo "ERROR: ${dir_conf}/common functions file not found"
+    echo "Exiting..."
+    exit 2
   fi
 }
 
@@ -383,46 +372,6 @@ upload_to_the_mirrors() {
 
 upload_to_the_archives() {
   uploader "${archives_foundation}"
-}
-
-#---  FUNCTION  ----------------------------------------------------------------
-#          NAME:  rsync_wrapper
-#   DESCRIPTION:  This function provides a safety net for using rsync. It takes
-#                 the options part of the rsync (everything that would come
-#                 after the rsync command itself on the command-line) and first
-#                 runs it with the --dry-run flag. It then asks if everything
-#                 is OK. Assuming things are OK, it runs the rsync for real.
-#-------------------------------------------------------------------------------
-rsync_wrapper() {
-  local upload
-  upload=""
-  rsync_body="${@}"
-  MSG_L "Doing a dry run..."
-  RC rsync --dry-run ${rsync_body} | less
-  echo
-  while [ -z ${upload} ]; do
-    userResponse "Did the dry run look OK? [y/n]"
-    case ${ANSWER} in
-      "y")
-        MSG_L "Transferring for real..."
-        RC rsync ${rsync_body}
-        echo
-        upload="yes"
-        ANSWER=""
-        return 0
-        ;;
-      "n")
-        MSG_L "Something went wrong..."
-        ANSWER=""
-        exit 1
-        ;;
-      *)
-        echo "Please answer [y]es or [n]o."
-        echo
-        upload=""
-        ;;
-    esac
-  done
 }
 
 #===  FUNCTION  ================================================================

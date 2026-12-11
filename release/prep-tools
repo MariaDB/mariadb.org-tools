@@ -49,47 +49,6 @@ dir_log=${XDG_DATA_HOME:-~/.local/share}
 #  Functions
 #-------------------------------------------------------------------------------
 
-userResponse() {
-  question="${@}"
-  read -p "${question} " -n 1
-  echo
-  ANSWER=${REPLY}
-  RESPONSE=${REPLY}
-  return 0
-}
-
-userInput() {
-  question="$@"
-  echo
-  read -p "${question} "
-  echo
-  INPUT=${REPLY}
-  return 0
-}
-
-secureUserInput() {
-  question="${@}"
-  SECUREINPUT="false"
-  REPLY="alsofalse"
-  while [ "${SECUREINPUT}" != "${REPLY}" ]; do
-    read -s -p "${question} "
-    echo
-    SECUREINPUT="${REPLY}"
-    read -s -p "Please enter it again: "
-    echo
-    if [ "${SECUREINPUT}" != "${REPLY}" ]; then
-      echo
-      echo "The two entries do not match."
-      echo
-    else
-      echo
-      echo "The two entries match. Continuing."
-      echo
-      return 0
-    fi
-  done
-}
-
 skip_it() {
   skipit="yes"
 }
@@ -150,6 +109,14 @@ loadDefaults() {
     echo "I cannot continue."
     exit 3
   fi
+  # Load the shared helper functions (RC, MSG, rsync_wrapper, etc...)
+  if [ -f ${dir_conf}/common ]; then
+      . ${dir_conf}/common
+  else
+    echo "ERROR: ${dir_conf}/common functions file not found"
+    echo "Exiting..."
+    exit 2
+  fi
 }
 
 thickline() {
@@ -164,42 +131,6 @@ message() {
   message="${@}"
   echo;echo;echo;
   echo;line;echo "${message}";line;
-}
-
-rsync_wrapper() {
-  local upload
-  upload=""
-  rsync_body="${@}"
-  message "Doing a dry run..."
-  set -x
-  rsync --dry-run ${rsync_body}
-  set +x
-  echo;echo;echo;
-  while [ -z ${upload} ]; do
-    userResponse "Does the above look OK? [y/n]"
-    case ${ANSWER} in
-      "y")
-        message "Uploading for real..."
-        set -x
-        rsync ${rsync_body}
-        set +x
-        echo;echo;echo
-        upload="yes"
-        ANSWER=""
-        return 0
-        ;;
-      "n")
-        echo "+ Something went wrong..."
-        ANSWER=""
-        exit 1
-        ;;
-      *)
-        echo "Please answer [y]es or [n]o."
-        echo
-        upload=""
-        ;;
-    esac
-  done
 }
 
 upload_to_the_corp_mirror() {
