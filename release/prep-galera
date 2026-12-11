@@ -80,10 +80,7 @@ ci_mappings_4="
       gal-s390x-sles-1507:kvm-zyp-sles157-s390x-gal
       gal-amd64-sles-1600:kvm-zyp-sles160-amd64-gal
       gal-s390x-sles-1600:kvm-zyp-sles160-s390x-gal
-      gal-amd64-opensuse-1506:kvm-zyp-opensuse156-amd64-gal
       gal-amd64-opensuse-1600:kvm-zyp-opensuse160-amd64-gal
-    gal-aarch64-debian-11:kvm-deb-bullseye-aarch64-gal
-      gal-amd64-debian-11:kvm-deb-bullseye-amd64-gal
     gal-aarch64-debian-12:kvm-deb-bookworm-aarch64-gal
       gal-amd64-debian-12:kvm-deb-bookworm-amd64-gal
     gal-ppc64le-debian-12:kvm-deb-bookworm-ppc64le-gal
@@ -96,10 +93,10 @@ ci_mappings_4="
    gal-aarch64-debian-sid:kvm-deb-sid-aarch64-gal
    gal-ppc64le-debian-sid:kvm-deb-sid-ppc64le-gal
        gal-x86-debian-sid:kvm-deb-sid-x86-gal
-      gal-amd64-fedora-42:kvm-rpm-fedora42-amd64-gal
-    gal-aarch64-fedora-42:kvm-rpm-fedora42-aarch64-gal
       gal-amd64-fedora-43:kvm-rpm-fedora43-amd64-gal
     gal-aarch64-fedora-43:kvm-rpm-fedora43-aarch64-gal
+      gal-amd64-fedora-44:kvm-rpm-fedora44-amd64-gal
+    gal-aarch64-fedora-44:kvm-rpm-fedora44-aarch64-gal
   gal-aarch64-ubuntu-2204:kvm-deb-jammy-aarch64-gal
     gal-amd64-ubuntu-2204:kvm-deb-jammy-amd64-gal
   gal-ppc64le-ubuntu-2204:kvm-deb-jammy-ppc64le-gal
@@ -108,10 +105,6 @@ ci_mappings_4="
     gal-amd64-ubuntu-2404:kvm-deb-noble-amd64-gal
   gal-ppc64le-ubuntu-2404:kvm-deb-noble-ppc64le-gal
     gal-s390x-ubuntu-2404:kvm-deb-noble-s390x-gal
-  gal-aarch64-ubuntu-2504:kvm-deb-plucky-aarch64-gal
-    gal-amd64-ubuntu-2504:kvm-deb-plucky-amd64-gal
-  gal-aarch64-ubuntu-2510:kvm-deb-questing-aarch64-gal
-    gal-amd64-ubuntu-2510:kvm-deb-questing-amd64-gal
   gal-aarch64-ubuntu-2604:kvm-deb-resolute-aarch64-gal
     gal-amd64-ubuntu-2604:kvm-deb-resolute-amd64-gal
   gal-ppc64le-ubuntu-2604:kvm-deb-resolute-ppc64le-gal
@@ -215,12 +208,6 @@ deb_dists_full_4="
   noble-ppc64le
   noble-s390x
 
-  plucky-aarch64
-  plucky-amd64
-
-  questing-aarch64
-  questing-amd64
-
   resolute-aarch64
   resolute-amd64
   resolute-ppc64le
@@ -235,9 +222,6 @@ deb_dists_full_4="
   trixie-amd64
   trixie-ppc64le
   trixie-x86
-
-  trusty-amd64
-  trusty-x86
 "
 
 rpm_dists_3="
@@ -275,12 +259,12 @@ rpm_dists_4="
   rhel10-s390x
   rhel10-ppc64le
 
-  fedora42-amd64
-  fedora42-aarch64
   fedora43-amd64
   fedora43-aarch64
 
-  opensuse156-amd64
+  fedora44-amd64
+  fedora44-aarch64
+
   opensuse160-amd64
 
   sles157-amd64
