@@ -388,27 +388,7 @@ copy_and_stage_files() {
     #else
     #  MSG "ERROR: Windows files not Found"
     #fi
-    # Mac files
-    # The MacOS .pkg gets its own directory too. It is the one package that
-    # does not come from ci -- it is normally hand-delivered to
-    # ${co_dir_mac} -- so macos/ is only created when there is something to
-    # put in it, rather than leaving an empty dir in every release.
-    #
-    # Testing for the files with compgen rather than branching on cp's exit
-    # status: cp failing used to mean either "no MacOS build this time" or
-    # "the copy went wrong", and the second one fell through to the next
-    # branch unnoticed. Now a real copy failure fails the step.
-    if compgen -G "${dir_build}/*/*pkg" > /dev/null ; then
-      mkdir -vp ${dir_name}/macos
-      RC cp -avi ${dir_build}/*/*pkg ${dir_name}/macos/
-      MSG "Copied MacOS files"
-    elif compgen -G "${co_dir_mac}/*${version}*pkg" > /dev/null ; then
-      mkdir -vp ${dir_name}/macos
-      RC cp -avi ${co_dir_mac}/*${version}*pkg ${dir_name}/macos/
-      MSG "Copied MacOS files from ${co_dir_mac}"
-    else
-      MSG "No MacOS files"
-    fi
+    # Mac files: staged by copy_macos_packages, a step of its own.
     # Src files
     #cp -avi ${dir_build}/*src.zip ${dir_name}/
     # The source archive goes into source/ so that every package in the
@@ -418,6 +398,54 @@ copy_and_stage_files() {
       mkdir -v ${dir_name}/source
     fi
     cp -avi ${dir_build}/*src.tar.gz ${dir_name}/source/
+  popd
+  echo;echo;echo
+}
+
+#===  FUNCTION  ================================================================
+#          NAME:  copy_macos_packages
+#   DESCRIPTION:  Stage the MacOS .pkg into macos/. It is the one package that
+#                 does not come from ci: it is hand-delivered to
+#                 ${co_dir_mac}, sometimes after everything else is staged,
+#                 so it is a step of its own rather than part of
+#                 copy_and_stage_files. When it is late, answer n here and
+#                 carry on. Once it turns up, rerun the script and answer y
+#                 only to this step, prep_com_files and upload_to_staging.
+#                 Not prep_org_files: sumgen appends, so a second run would
+#                 list every org file twice.
+#===============================================================================
+copy_macos_packages() {
+  local pkgs
+  MSG "Copying MacOS files"
+  pushd ${co_home}
+    if [[ ! -d "${dir_name}" ]] ; then
+      MSG "No staged release at ${co_home}/${dir_name}. Run copy_and_stage_files first. Quitting..."
+      exit 12
+    fi
+    # The pattern names the version between dashes so that, say, 3.1.2 does
+    # not also pick up 3.1.25's .pkg. ci has never built one, but if it ever
+    # does, that one wins over the hand-delivered one.
+    #
+    # Testing for the files with compgen rather than branching on cp's exit
+    # status: cp failing used to mean either "no MacOS build this time" or
+    # "the copy went wrong", and the second one fell through unnoticed. Now
+    # a real copy failure fails the step. macos/ is only created when there
+    # is something to put in it, rather than leaving an empty dir behind.
+    if compgen -G "${dir_build}/*/*-${version}-*pkg" > /dev/null ; then
+      pkgs="${dir_build}/*/*-${version}-*pkg"
+    elif compgen -G "${co_dir_mac}/*-${version}-*pkg" > /dev/null ; then
+      pkgs="${co_dir_mac}/*-${version}-*pkg"
+    else
+      MSG "No MacOS .pkg for ${version} in ci's download or in ${co_dir_mac}."
+      MSG_L "macos/ is NOT staged. Once it turns up, rerun this script and answer"
+      MSG_L "y to copy_macos_packages, prep_com_files and upload_to_staging."
+      popd
+      return 0
+    fi
+    mkdir -vp ${dir_name}/macos
+    # ${pkgs} is left unquoted on purpose, for the glob to expand.
+    RC cp -avi ${pkgs} ${dir_name}/macos/
+    MSG "Copied MacOS files"
   popd
   echo;echo;echo
 }
@@ -767,6 +795,8 @@ echo;echo
 verify_signed_win_packages
 echo;echo
 shouldI copy_and_stage_files
+echo;echo
+shouldI copy_macos_packages
 echo;echo
 shouldI prep_org_files
 echo;echo
