@@ -112,9 +112,26 @@ shouldI() {
   done
 }
 
+#===  FUNCTION  ================================================================
+#          NAME:  copy_win_packages_to_sign-todo_dir
+#   DESCRIPTION:  Copy the unsigned .msi packages into ~/sign-todo, naming each
+#                 one for the builder it came from.
+#
+#                 The name is taken from the ci dir, not from the .msi: ci
+#                 has been seen naming the x86 package *-winamd64.msi as well
+#                 (builds 89 and 90, Dec 2026), and copying both under their
+#                 own names would have the second overwrite the first.
+#===============================================================================
 copy_win_packages_to_sign-todo_dir() {
-  RC cp -avi ${dir_build}/codbc-x86-windows/*.msi ~/sign-todo/
-  RC cp -avi ${dir_build}/codbc-amd64-windows/*.msi ~/sign-todo/
+  local pair
+  local msi
+  local base
+  for pair in x86:winx86 amd64:winamd64 ; do
+    for msi in ${dir_build}/codbc-${pair%%:*}-windows/*.msi ; do
+      base=$(basename ${msi})
+      RC cp -avi ${msi} ~/sign-todo/${base%-win*.msi}-${pair#*:}.msi
+    done
+  done
   RC tree ~/sign-todo/
   MSG "Quitting so Win Package signing can occur."
   MSG_L "Re-run script when signing is completed and move signed packages back."
@@ -140,16 +157,34 @@ move_win_packages_from_sign-done_dir() {
   if [ ! -d ${dir_win_signed} ]; then
     mkdir -vp ${dir_win_signed}
   fi
-  RC mv -vi ~/sign-done/mariadb-connector-odbc*${version}*win32.msi ${dir_win_signed}/
-  RC mv -vi ~/sign-done/mariadb-connector-odbc*${version}*win64.msi ${dir_win_signed}/
+  RC mv -vi ~/sign-done/mariadb-connector-odbc*${version}*winx86.msi ${dir_win_signed}/
+  RC mv -vi ~/sign-done/mariadb-connector-odbc*${version}*winamd64.msi ${dir_win_signed}/
   RC tree ${dir_win_signed}/
   RC tree ~/sign-done/
 }
 
+#===  FUNCTION  ================================================================
+#          NAME:  verify_signed_win_packages
+#   DESCRIPTION:  Check that both signed .msi packages are in
+#                 ${dir_win_signed}, that each one's signature verifies, and
+#                 that each one was built for the platform its name says.
+#
+#                 The platform check reads the Template property from the
+#                 .msi summary information: "Intel" for x86, "x64" for amd64.
+#                 The name alone cannot be trusted, because ci has been seen
+#                 naming the x86 package *-winamd64.msi (builds 89 and 90),
+#                 and the name decides which windows-* dir the package is
+#                 staged into. The signed .msi cannot be checked against
+#                 ci's sha256sums.txt instead: signing changes the file, and
+#                 removing the signature does not give back ci's bytes.
+#===============================================================================
 verify_signed_win_packages() {
   local missing
+  local msi
+  local want
+  local got
   missing=""
-  for arch in win32 win64 ; do
+  for arch in winx86 winamd64 ; do
     if ! compgen -G "${dir_win_signed}/*${arch}.msi" > /dev/null ; then
       missing="${missing} ${arch}"
     fi
@@ -164,6 +199,19 @@ verify_signed_win_packages() {
   for msi in ${dir_win_signed}/*msi ; do
     MSG "Verifying ${msi}"
     RC osslsigncode verify -in ${msi}
+    case $(basename ${msi}) in
+      *winx86.msi)   want="Intel" ;;
+      *winamd64.msi) want="x64"   ;;
+      *)             want=""      ;;
+    esac
+    got=$(strings ${msi} | grep -m1 -oE '(Intel|x64|Arm64);[0-9]+' || true)
+    got=${got%%;*}
+    if [ -n "${want}" ] && [ "${got}" != "${want}" ]; then
+      MSG_I "$(basename ${msi}) is a ${got:-unknown} package, not ${want}."
+      MSG_L "Rename it to match its platform before staging. Quitting..."
+      exit 11
+    fi
+    MSG_L "$(basename ${msi}): platform ${got}"
   done
 }
 
@@ -172,6 +220,61 @@ download_files_from_ci() {
   pushd ${co_builds}
     RC wget2 --progress=bar --no-robots --cut-dirs=1 --no-parent -r -N --no-host-directories ${co_url}/${tarbuildnum}/
   popd
+}
+
+#===  FUNCTION  ================================================================
+#          NAME:  verify_ci_downloads
+#   DESCRIPTION:  Check the ci download against the sha256sums.txt files ci
+#                 publishes, one at the top of the build and one in every
+#                 codbc-* builder dir.
+#
+#                 Fails if a dir has no sha256sums.txt, if any listed file
+#                 is missing or does not match, or if a file in the dir is
+#                 not listed (index.html excepted -- wget2 writes that, not
+#                 ci). Runs whether or not this run downloaded anything, so
+#                 a download from an earlier run, or one that was cut short,
+#                 is checked before anything is staged from it.
+#
+#                 ci's sha256sums.txt are only used here. They are not
+#                 staged: rpmsign and the .msi signing both change the
+#                 packages after ci summed them. copy_and_stage_files leaves
+#                 them out, and CHECKSUM_AND_SIGN writes fresh ones.
+#===============================================================================
+verify_ci_downloads() {
+  local dir
+  local file
+  local failed
+  failed=""
+  if [ ! -d "${dir_build}" ]; then
+    MSG_I "No ci download at ${dir_build}. Download it first. Quitting..."
+    exit 10
+  fi
+  MSG "Verifying the ci download against ci's sha256sums.txt files"
+  for dir in ${dir_build} ${dir_build}/codbc* ; do
+    if [ ! -f "${dir}/sha256sums.txt" ]; then
+      failed="${failed} $(basename ${dir})/sha256sums.txt(missing)"
+      continue
+    fi
+    pushd ${dir} > /dev/null
+      if ! sha256sum --quiet --strict -c sha256sums.txt ; then
+        failed="${failed} $(basename ${dir})(mismatch)"
+      fi
+      while read -r file ; do
+        if ! awk '{ sub(/^\*/, "", $2); print $2 }' sha256sums.txt | grep -qxF "${file}" ; then
+          failed="${failed} $(basename ${dir})/${file}(unlisted)"
+        fi
+      done < <(find . -maxdepth 1 -type f ! -name index.html ! -name sha256sums.txt -printf '%f\n')
+    popd > /dev/null
+  done
+  if [ -n "${failed}" ]; then
+    MSG_I "The ci download does not match ci's sha256sums.txt:"
+    for file in ${failed} ; do
+      MSG_L "  ${file}"
+    done
+    MSG_L "Re-run the download, or check the build. Quitting..."
+    exit 10
+  fi
+  MSG_L "All files match ci's sha256sums.txt"
 }
 
 copy_and_stage_files() {
@@ -200,11 +303,16 @@ copy_and_stage_files() {
           # here and take the signed .msi from ${dir_win_signed} below. Not
           # using RC for this one: it runs its arguments unquoted, which would
           # let the shell expand the *.msi exclude pattern against the cwd.
-          echo "+ rsync -av --exclude=index.html --exclude=*.msi ${dir}/ ${dir_name}/${stage_dir}/"
-          rsync -av --exclude=index.html --exclude='*.msi' "${dir}/" "${dir_name}/${stage_dir}/"
+          #
+          # ci's sha256sums.txt is left out of every dir: verify_ci_downloads
+          # has used it, and it no longer matches once rpmsign and the .msi
+          # signing have changed the packages. prep_com_files writes fresh
+          # sums into each dir's checksums/.
+          echo "+ rsync -av --exclude=index.html --exclude=sha256sums.txt --exclude=*.msi ${dir}/ ${dir_name}/${stage_dir}/"
+          rsync -av --exclude=index.html --exclude=sha256sums.txt --exclude='*.msi' "${dir}/" "${dir_name}/${stage_dir}/"
           ;;
         *)
-          RC rsync -av --exclude=index.html ${dir}/ ${dir_name}/${stage_dir}/
+          RC rsync -av --exclude=index.html --exclude=sha256sums.txt ${dir}/ ${dir_name}/${stage_dir}/
           ;;
       esac
       DIV
@@ -219,8 +327,8 @@ copy_and_stage_files() {
     fi
     for msi in ${dir_win_signed}/*msi ; do
       case $(basename ${msi}) in
-        *win32.msi) win_dir="windows-x86"   ;;
-        *win64.msi) win_dir="windows-amd64" ;;
+        *winx86.msi)   win_dir="windows-x86"   ;;
+        *winamd64.msi) win_dir="windows-amd64" ;;
         *)
           MSG "Do not know where to stage $(basename ${msi}). Quitting..."
           return 1
@@ -649,6 +757,8 @@ set -eu
 MSG_I "Preparing MariaDB Connector/ODBC ${version} release..."
 echo;echo
 shouldI download_files_from_ci
+echo;echo
+shouldI verify_ci_downloads
 echo;echo
 shouldI copy_win_packages_to_sign-todo_dir
 echo;echo
